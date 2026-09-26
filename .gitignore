@@ -1,0 +1,17 @@
+.venv/
+
+__pycache__/
+*.py[cod]
+
+.env
+
+credentials/
+data/
+logs/
+
+*.db
+*.sqlite
+*.sqlite3
+
+token.json
+credentials.json
