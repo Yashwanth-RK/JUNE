@@ -1,4 +1,5 @@
 import base64
+from email.utils import getaddresses
 
 from bs4 import BeautifulSoup
 from googleapiclient.discovery import build
@@ -17,6 +18,31 @@ def get_header(headers, name):
 def decode_body(data):
     decoded = base64.urlsafe_b64decode(data + "===")
     return decoded.decode("utf-8", errors="replace")
+
+
+def collect_raw_html(payload, found=None):
+    """
+    Gather raw text/html parts from a MIME payload.
+
+    Link extraction needs the original HTML because clean_html flattens
+    anchors down to their text and the href would be lost.
+    """
+    if found is None:
+        found = []
+
+    if payload.get("mimeType") == "text/html":
+        data = payload.get("body", {}).get("data")
+
+        if data:
+            try:
+                found.append(decode_body(data))
+            except Exception:
+                pass
+
+    for part in payload.get("parts", []):
+        collect_raw_html(part, found)
+
+    return found
 
 
 def clean_html(html):
@@ -101,6 +127,113 @@ def extract_text(payload):
     # This is particularly useful for forwarded HTML emails
     # where a short wrapper surrounds a large forwarded message.
     return max(candidates, key=len)
+
+
+def build_service():
+    """Authenticate and return an authorised Gmail API client."""
+    creds = authenticate()
+
+    return build(
+        "gmail",
+        "v1",
+        credentials=creds
+    )
+
+
+def list_message_ids(service, max_results=10, label_ids=("INBOX",)):
+    """Return the message ids in a label, newest first."""
+    results = service.users().messages().list(
+        userId="me",
+        labelIds=list(label_ids),
+        maxResults=max_results
+    ).execute()
+
+    return results.get("messages", [])
+
+
+def fetch_message(service, message_id):
+    """Fetch one full message."""
+    return service.users().messages().get(
+        userId="me",
+        id=message_id,
+        format="full"
+    ).execute()
+
+
+def fetch_messages(max_results=10, label_ids=("INBOX",), service=None):
+    """
+    Fetch raw Gmail message dicts for the given labels.
+
+    This is the data entry point for the processing pipeline. It returns
+    the untouched Gmail API response so no information is lost before the
+    structuring stage.
+    """
+    if service is None:
+        service = build_service()
+
+    message_ids = list_message_ids(service, max_results, label_ids)
+
+    return [
+        fetch_message(service, item["id"])
+        for item in message_ids
+    ]
+
+
+def to_message_record(msg):
+    """Convert a raw Gmail message into a cleaned MessageRecord."""
+    from .models import MessageRecord
+
+    payload = msg.get("payload", {})
+    headers = payload.get("headers", [])
+
+    body = remove_quoted_history(extract_text(payload))
+
+    return MessageRecord(
+        message_id=msg.get("id", ""),
+        thread_id=msg.get("threadId", ""),
+        sender=get_header(headers, "From"),
+        subject=get_header(headers, "Subject"),
+        date_raw=get_header(headers, "Date"),
+        body=body,
+        labels=list(msg.get("labelIds", [])),
+        recipients=split_addresses(get_header(headers, "To")),
+        has_attachment=has_attachment(payload),
+        internal_date=msg.get("internalDate", ""),
+        html_bodies=collect_raw_html(payload),
+    )
+
+
+def split_addresses(header_value):
+    """
+    Parse an address header into a list of readable names.
+
+    Uses email.utils.getaddresses so quoted display names containing
+    commas are handled by the standard library instead of hand-rolled
+    string splitting.
+    """
+    if not header_value:
+        return []
+
+    addresses = []
+
+    for display_name, address in getaddresses([header_value]):
+        value = (display_name or address or "").strip()
+
+        if value:
+            addresses.append(value)
+
+    return addresses
+
+
+def has_attachment(payload):
+    """True when any MIME part carries a filename."""
+    if not payload:
+        return False
+
+    if payload.get("filename"):
+        return True
+
+    return any(has_attachment(part) for part in payload.get("parts", []))
 
 
 def fetch_recent_emails(max_results=10):
