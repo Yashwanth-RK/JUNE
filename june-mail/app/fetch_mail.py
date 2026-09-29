@@ -3,7 +3,7 @@ import base64
 from bs4 import BeautifulSoup
 from googleapiclient.discovery import build
 
-from gmail_auth import authenticate
+from .gmail_auth import authenticate
 
 
 def get_header(headers, name):
