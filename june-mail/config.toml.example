@@ -1,0 +1,56 @@
+# June Mail configuration file
+# Copy this to config.toml and customize.
+#
+# All values are optional. CLI flags always override these.
+
+# How many recent messages to process (default: 10)
+max_results = 25
+
+# Gmail labels to read (default: ["INBOX"])
+# Repeatable in CLI: -l INBOX -l STARRED
+labels = ["INBOX", "STARRED"]
+
+# JSON output path (default: data/processed_emails.json)
+output = "data/processed_emails.json"
+
+# Quiet mode - only print summary (default: false)
+quiet = false
+
+# Don't write JSON output file (default: false)
+no_write = false
+
+# Incremental sync - only process new mail (default: false)
+incremental = false
+
+# Custom state file path (default: data/state.json)
+state = "data/state.json"
+
+# Reset state before running (default: false)
+reset_state = false
+
+# Full-text search query (default: none)
+query = ""
+
+# Filter by category (default: none)
+category = ""
+
+# Only threads with deadlines (default: false)
+deadline = false
+
+# Only threads with actions (default: false)
+action = false
+
+# Only threads with attachments (default: false)
+has_attachment = false
+
+# Only threads with links (default: false)
+has_link = false
+
+# Enable Ollama AI enrichment (default: false)
+ai = false
+
+# Ollama model name (default: llama3.2)
+ollama_model = "llama3.2"
+
+# Ollama server URL (default: http://localhost:11434)
+ollama_host = "http://localhost:11434"

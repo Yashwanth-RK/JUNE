@@ -10,15 +10,17 @@ result to JSON.
 
 Everything runs locally. No AI service, no cloud dependency, no paid API.
 
-## Current milestone: v0.4 (Phases 1-3)
+## Current milestone: v0.4 (Phases 1-4)
 
 The deterministic data pipeline with incremental sync, search/filtering,
-and optional local AI enrichment. Repeated runs with `--incremental`
-process only mail newer than the last recorded sync timestamp. Search
-and feature filters (`-s`, `-c`, `-d`, `-a`, `--has-attachment`,
-`--has-link`) narrow the output before JSON is written. `--ai` sends
-the filtered threads to a local Ollama model and stores the result in a
-separate `ai` field, never overwriting deterministic data.
+optional local AI enrichment, and TOML configuration. Repeated runs with
+`--incremental` process only mail newer than the last recorded sync
+timestamp. Search and feature filters (`-s`, `-c`, `-d`, `-a`,
+`--has-attachment`, `--has-link`) narrow the output before JSON is
+written. `--ai` sends the filtered threads to a local Ollama model and
+stores the result in a separate `ai` field, never overwriting
+deterministic data. `config.toml` sets defaults for all flags; CLI flags
+override the file.
 
 ## Architecture
 
@@ -161,7 +163,11 @@ python -m app.main --has-attachment # only threads with attachments
 python -m app.main --has-link      # only threads with useful links
 python -m app.main --ai            # enrich with local Ollama (optional)
 python -m app.main --ai --ollama-model mistral  # choose model
+python -m app.main --config /path/config.toml  # custom config
 ```
+
+Configuration file `config.toml` (optional) sets defaults for all flags.
+CLI flags always override the config file. See `config.toml.example`.
 
 Filters are AND-ed together and applied before the JSON file is
 written, so the output only contains matching threads.
@@ -198,7 +204,7 @@ Coverage: header parsing, body and HTML extraction, quoted-reply removal,
 thread grouping, URL extraction and tracking cleanup, date and deadline
 detection, action detection, category detection, importance ranking,
 incremental sync state, search and filtering, optional AI enrichment,
-record serialization, and the `app.main` entrypoint.
+TOML config loading, record serialization, and the `app.main` entrypoint.
 
 ## Project structure
 
@@ -219,6 +225,7 @@ JUNE/
     │   ├── importance.py      deterministic importance ranking
     │   ├── state.py           incremental sync state (v0.4)
     │   ├── search.py          search and filtering (v0.4)
+    │   ├── config.py          TOML config file support (v0.4)
     │   ├── enrich.py          optional Ollama AI enrichment (v0.4)
     │   ├── pipeline.py        orchestration, summary, JSON output
     │   └── main.py            entrypoint (python -m app.main)
@@ -264,10 +271,14 @@ JUNE/
 - Body cleaning strips quoted history by simple rules and can cut a
   message where those patterns appear legitimately.
 
-## Next milestone: v0.4 (in progress)
+## Next milestone: v0.4 (complete) / v0.5 planning
 
-Phases 1-3 (incremental sync, search/filtering, Ollama AI enrichment)
-are implemented. Remaining phases:
+Phases 1-4 (incremental sync, search/filtering, Ollama AI enrichment,
+TOML config) are implemented. The v0.4 scope is complete.
 
-- TOML config file for defaults (label, output path, max messages).
-- Profile/benchmark modes.
+Future v0.5 ideas:
+
+- Profile/benchmark modes (`--profile`).
+- Web dashboard (static HTML view of processed emails).
+- SQLite index for faster search on large mailboxes.
+- More enrichment: summarization, entity extraction.

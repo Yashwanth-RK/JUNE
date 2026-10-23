@@ -10,6 +10,9 @@ extract metadata, and write JSON output to data/.
 With --incremental, only messages newer than the last recorded sync
 timestamp are processed. State lives in data/state.json (git-ignored).
 
+Configuration can be set in config.toml (see config.toml.example). CLI
+flags always override config file values.
+
 Terminal output is intentionally concise. Email bodies are written to the
 JSON file under data/ (git-ignored) and are not dumped to the console.
 """
@@ -17,6 +20,7 @@ JSON file under data/ (git-ignored) and are not dumped to the console.
 import argparse
 import sys
 
+from . import config as config_module
 from . import enrich as enrich_module
 from . import pipeline
 from . import search
@@ -132,11 +136,35 @@ def build_parser():
         help=f"Ollama server URL (default: {enrich_module.DEFAULT_HOST}).",
     )
 
+    parser.add_argument(
+        "--config",
+        default=config_module.CONFIG_PATH,
+        help=f"Path to TOML config file (default: {config_module.CONFIG_PATH}).",
+    )
+
+    return parser
+
+
+def _build_parser_with_config():
+    """Create parser, load config, set defaults, return parser."""
+    parser = build_parser()
+
+    # First pass: parse just --config to know which file to load.
+    # Use parse_known_args so we don't fail on other flags.
+    args, _ = parser.parse_known_args()
+
+    # Load and merge config with defaults.
+    config = config_module.get_config(args.config)
+
+    # Set parser defaults from config (CLI flags override automatically).
+    parser.set_defaults(**config)
+
     return parser
 
 
 def main(argv=None):
-    args = build_parser().parse_args(argv)
+    parser = _build_parser_with_config()
+    args = parser.parse_args(argv)
 
     labels = tuple(args.labels) if args.labels else ("INBOX",)
 
