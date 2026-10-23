@@ -18,6 +18,7 @@ import argparse
 import sys
 
 from . import pipeline
+from . import search
 from . import state as state_module
 
 
@@ -77,6 +78,41 @@ def build_parser():
         help="Discard existing sync state before running (forces a full re-fetch).",
     )
 
+    parser.add_argument(
+        "-s", "--search",
+        dest="query",
+        help="Only keep threads whose subject, body, sender or links contain this text.",
+    )
+
+    parser.add_argument(
+        "-c", "--category",
+        help="Only keep threads classified under this category.",
+    )
+
+    parser.add_argument(
+        "-d", "--deadline",
+        action="store_true",
+        help="Only keep threads that contain a deadline.",
+    )
+
+    parser.add_argument(
+        "-a", "--action",
+        action="store_true",
+        help="Only keep threads that contain an actionable verb.",
+    )
+
+    parser.add_argument(
+        "--has-attachment",
+        action="store_true",
+        help="Only keep threads with at least one attachment.",
+    )
+
+    parser.add_argument(
+        "--has-link",
+        action="store_true",
+        help="Only keep threads with at least one useful link.",
+    )
+
     return parser
 
 
@@ -108,6 +144,21 @@ def main(argv=None):
     if args.incremental and sync_state is not None:
         state_module.save_state(sync_state, args.state)
 
+    # Apply search/filter before writing so the JSON only holds matches.
+    total_before = len(threads)
+
+    threads = search.filter_threads(
+        threads,
+        query=args.query,
+        category=args.category,
+        has_deadline=True if args.deadline else None,
+        has_action=True if args.action else None,
+        has_attachment=True if args.has_attachment else None,
+        has_link=True if args.has_link else None,
+    )
+
+    filtered_out = total_before - len(threads)
+
     if args.no_write:
         result.output_path = "(not written)"
     else:
@@ -121,6 +172,9 @@ def main(argv=None):
 
     print()
     print("\n".join(pipeline.summarize(result)))
+
+    if filtered_out:
+        print(f"Filtered out {filtered_out} thread(s); {len(threads)} match.")
 
     if args.incremental:
         print(f"Sync state: {args.state}")

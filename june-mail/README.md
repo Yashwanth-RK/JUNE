@@ -10,11 +10,13 @@ result to JSON.
 
 Everything runs locally. No AI service, no cloud dependency, no paid API.
 
-## Current milestone: v0.4 (Phase 1)
+## Current milestone: v0.4 (Phases 1-2)
 
-The deterministic data pipeline with incremental sync. Repeated runs with
-`--incremental` process only mail newer than the last recorded sync
-timestamp. State lives in `data/state.json` (git-ignored).
+The deterministic data pipeline with incremental sync and search/filtering.
+Repeated runs with `--incremental` process only mail newer than the last
+recorded sync timestamp. Search and feature filters (`-s`, `-c`, `-d`,
+`-a`, `--has-attachment`, `--has-link`) narrow the output before JSON is
+written.
 
 ## Architecture
 
@@ -149,7 +151,16 @@ python -m app.main --no-write      # run without writing JSON
 python -m app.main --incremental   # only process new mail since last run
 python -m app.main --reset-state   # discard sync state, force full fetch
 python -m app.main --state /path   # custom state file location
+python -m app.main -s "workshop"   # full-text search over threads
+python -m app.main -c hackathon    # filter by category
+python -m app.main -d              # only threads with deadlines
+python -m app.main -a              # only threads with actions
+python -m app.main --has-attachment # only threads with attachments
+python -m app.main --has-link      # only threads with useful links
 ```
+
+Filters are AND-ed together and applied before the JSON file is
+written, so the output only contains matching threads.
 
 The raw fetcher from v0.1 still works and is unchanged in behaviour:
 
@@ -177,8 +188,8 @@ never reads credentials, and requires no network access.
 Coverage: header parsing, body and HTML extraction, quoted-reply removal,
 thread grouping, URL extraction and tracking cleanup, date and deadline
 detection, action detection, category detection, importance ranking,
-incremental sync state, record serialization, and the `app.main`
-entrypoint.
+incremental sync state, search and filtering, record serialization, and
+the `app.main` entrypoint.
 
 ## Project structure
 
@@ -198,6 +209,7 @@ JUNE/
     │   ├── category.py        keyword category scoring
     │   ├── importance.py      deterministic importance ranking
     │   ├── state.py           incremental sync state (v0.4)
+    │   ├── search.py          search and filtering (v0.4)
     │   ├── pipeline.py        orchestration, summary, JSON output
     │   └── main.py            entrypoint (python -m app.main)
     ├── credentials/           OAuth files (git-ignored, never commit)
@@ -244,9 +256,9 @@ JUNE/
 
 ## Next milestone: v0.4 (in progress)
 
-Phase 1 (incremental sync) is implemented. Remaining phases:
+Phase 1 (incremental sync) and Phase 2 (search and filtering) are
+implemented. Remaining phases:
 
-- Search and filtering over the processed JSON.
 - Local AI enrichment using a local model (Ollama), kept optional and
   offline, applied after the deterministic pipeline rather than inside it.
 - TOML config file for defaults (label, output path, max messages).
