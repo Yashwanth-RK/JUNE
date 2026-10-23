@@ -27,6 +27,7 @@ import sys
 import time
 
 from . import config as config_module
+from . import dashboard as dashboard_module
 from . import enrich as enrich_module
 from . import pipeline
 from . import search
@@ -159,6 +160,13 @@ def build_parser():
         type=int,
         metavar="N",
         help="Run pipeline N times and print timing statistics (min/mean/max/stddev).",
+    )
+
+    parser.add_argument(
+        "--dashboard",
+        metavar="FILE",
+        default=dashboard_module.DEFAULT_DASHBOARD,
+        help=f"Generate static HTML dashboard at FILE (default: {dashboard_module.DEFAULT_DASHBOARD}).",
     )
 
     return parser
@@ -313,6 +321,19 @@ def _run_profiled(args, labels, sync_state, profile_path):
 
     _print_summary(result, filtered_out, ai_enriched, args, threads)
 
+    # Generate dashboard if requested
+    if args.dashboard and threads:
+        try:
+            dashboard_module.write_dashboard(
+                threads,
+                output_path=args.dashboard,
+                generated_at=result.generated_at,
+                max_results=args.max_results,
+            )
+            print(f"Dashboard: {args.dashboard}")
+        except Exception as exc:
+            print(f"Dashboard generation failed: {exc}", file=sys.stderr)
+
     # Print top 20 functions by cumulative time
     stats = pstats.Stats(profile_path)
     stats.sort_stats("cumulative")
@@ -355,6 +376,19 @@ def main(argv=None):
         return 1
 
     _print_summary(result, filtered_out, ai_enriched, args, threads)
+
+    # Generate dashboard if requested
+    if args.dashboard and threads:
+        try:
+            dashboard_module.write_dashboard(
+                threads,
+                output_path=args.dashboard,
+                generated_at=result.generated_at,
+                max_results=args.max_results,
+            )
+            print(f"Dashboard: {args.dashboard}")
+        except Exception as exc:
+            print(f"Dashboard generation failed: {exc}", file=sys.stderr)
 
     return 0
 
