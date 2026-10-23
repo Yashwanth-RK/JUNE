@@ -10,11 +10,11 @@ result to JSON.
 
 Everything runs locally. No AI service, no cloud dependency, no paid API.
 
-## Current milestone: v0.2
+## Current milestone: v0.4 (Phase 1)
 
-The deterministic data pipeline. This milestone deliberately builds the
-data layer first and stops short of interpretation: there is no
-importance score and no LLM anywhere in the codebase yet.
+The deterministic data pipeline with incremental sync. Repeated runs with
+`--incremental` process only mail newer than the last recorded sync
+timestamp. State lives in `data/state.json` (git-ignored).
 
 ## Architecture
 
@@ -146,6 +146,9 @@ python -m app.main -l STARRED      # read a different label (repeatable)
 python -m app.main -o out.json     # choose the output path
 python -m app.main -q              # summary only, no thread overview
 python -m app.main --no-write      # run without writing JSON
+python -m app.main --incremental   # only process new mail since last run
+python -m app.main --reset-state   # discard sync state, force full fetch
+python -m app.main --state /path   # custom state file location
 ```
 
 The raw fetcher from v0.1 still works and is unchanged in behaviour:
@@ -173,8 +176,9 @@ never reads credentials, and requires no network access.
 
 Coverage: header parsing, body and HTML extraction, quoted-reply removal,
 thread grouping, URL extraction and tracking cleanup, date and deadline
-detection, action detection, category detection, record serialization, and
-the `app.main` entrypoint.
+detection, action detection, category detection, importance ranking,
+incremental sync state, record serialization, and the `app.main`
+entrypoint.
 
 ## Project structure
 
@@ -192,10 +196,12 @@ JUNE/
     │   ├── dates.py           deadline and date detection
     │   ├── actions.py         action verb detection
     │   ├── category.py        keyword category scoring
+    │   ├── importance.py      deterministic importance ranking
+    │   ├── state.py           incremental sync state (v0.4)
     │   ├── pipeline.py        orchestration, summary, JSON output
     │   └── main.py            entrypoint (python -m app.main)
     ├── credentials/           OAuth files (git-ignored, never commit)
-    ├── data/                  processed_emails.json (git-ignored)
+    ├── data/                  processed_emails.json + state.json (git-ignored)
     ├── logs/                  git-ignored
     ├── tests/                 synthetic, offline test suite
     ├── pytest.ini
@@ -221,8 +227,9 @@ JUNE/
 
 ## Current limitations
 
-- Only the newest N messages of a label are fetched; there is no
-  incremental sync or history backfill.
+- Incremental sync tracks the newest processed timestamp and skips
+  already-seen message ids. There is still no full history backfill; only
+  the newest N messages per run are considered.
 - Categorization is keyword scoring and will mislabel mail that uses
   unusual vocabulary. It reports `general` rather than guessing, but it is
   not a classifier.
@@ -232,18 +239,15 @@ JUNE/
   All links are still recorded with their URL, just with an approximate
   `kind`.
 - Tracking cleanup handles common wrappers and parameter names only.
-- Importance ranking is not implemented. The features are collected but
-  nothing consumes them yet.
 - Body cleaning strips quoted history by simple rules and can cut a
   message where those patterns appear legitimately.
 
-## Next milestone: v0.3
+## Next milestone: v0.4 (in progress)
 
-Planned, not yet started:
+Phase 1 (incremental sync) is implemented. Remaining phases:
 
-- Deterministic importance ranking over the features v0.2 collects,
-  keeping scoring transparent and inspectable.
-- Incremental sync so repeated runs process only new mail.
 - Search and filtering over the processed JSON.
 - Local AI enrichment using a local model (Ollama), kept optional and
   offline, applied after the deterministic pipeline rather than inside it.
+- TOML config file for defaults (label, output path, max messages).
+- Profile/benchmark modes.

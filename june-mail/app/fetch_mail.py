@@ -140,13 +140,26 @@ def build_service():
     )
 
 
-def list_message_ids(service, max_results=10, label_ids=("INBOX",)):
-    """Return the message ids in a label, newest first."""
-    results = service.users().messages().list(
-        userId="me",
-        labelIds=list(label_ids),
-        maxResults=max_results
-    ).execute()
+def list_message_ids(service, max_results=10, label_ids=("INBOX",), after_timestamp_ms=None):
+    """
+    Return the message ids in a label, newest first.
+
+    When after_timestamp_ms is set, only messages newer than that epoch
+    millisecond value are returned, which is how incremental sync avoids
+    re-fetching old mail.
+    """
+    params = {
+        "userId": "me",
+        "labelIds": list(label_ids),
+        "maxResults": max_results,
+    }
+
+    if after_timestamp_ms:
+        # Gmail's after: operator takes epoch seconds, so drop the
+        # millisecond remainder.
+        params["q"] = f"after:{after_timestamp_ms // 1000}"
+
+    results = service.users().messages().list(**params).execute()
 
     return results.get("messages", [])
 
@@ -160,18 +173,23 @@ def fetch_message(service, message_id):
     ).execute()
 
 
-def fetch_messages(max_results=10, label_ids=("INBOX",), service=None):
+def fetch_messages(max_results=10, label_ids=("INBOX",), service=None, after_timestamp_ms=None):
     """
     Fetch raw Gmail message dicts for the given labels.
 
     This is the data entry point for the processing pipeline. It returns
     the untouched Gmail API response so no information is lost before the
     structuring stage.
+
+    Pass after_timestamp_ms to fetch only messages newer than that epoch
+    millisecond value (incremental sync).
     """
     if service is None:
         service = build_service()
 
-    message_ids = list_message_ids(service, max_results, label_ids)
+    message_ids = list_message_ids(
+        service, max_results, label_ids, after_timestamp_ms=after_timestamp_ms
+    )
 
     return [
         fetch_message(service, item["id"])

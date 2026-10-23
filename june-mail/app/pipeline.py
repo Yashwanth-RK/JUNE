@@ -52,24 +52,58 @@ def category_histogram(threads):
     return dict(sorted(counts.items()))
 
 
-def run_pipeline(max_results=10, label_ids=("INBOX",), service=None, now=None):
+def run_pipeline(max_results=10, label_ids=("INBOX",), service=None, now=None, sync_state=None):
     """
     Fetch, group and enrich recent messages.
 
     Returns (threads, PipelineResult). The result carries counts only, so
     logging never needs to touch real email bodies.
+
+    Pass a SyncState instance to enable incremental fetch: only messages
+    newer than the state's stored timestamp are requested from Gmail, and
+    the state is updated in place with the ids processed this run.
     """
     if now is None:
         now = datetime.now(timezone.utc)
+
+    after_timestamp_ms = None
+
+    if sync_state is not None:
+        after_timestamp_ms = max(
+            (sync_state.last_timestamp_ms(label) for label in label_ids),
+            default=0,
+        ) or None
 
     raw_messages = fetch_mail.fetch_messages(
         max_results=max_results,
         label_ids=label_ids,
         service=service,
+        after_timestamp_ms=after_timestamp_ms,
     )
+
+    # Defensive filter: the Gmail after: query is approximate, so drop any
+    # message the state already knows about.
+    if sync_state is not None:
+        raw_messages = [
+            msg for msg in raw_messages
+            if not all(
+                sync_state.is_processed(label, msg.get("id", ""))
+                for label in label_ids
+            )
+        ]
 
     messages = threading.messages_from_raw(raw_messages)
     threads = threading.build_threads(messages, now=now)
+
+    if sync_state is not None:
+        for message in messages:
+            try:
+                timestamp_ms = int(message.internal_date)
+            except (TypeError, ValueError):
+                timestamp_ms = 0
+
+            for label in label_ids:
+                sync_state.mark_processed(label, message.message_id, timestamp_ms)
 
     deadline_count = sum(thread.features.deadline_count for thread in threads)
 

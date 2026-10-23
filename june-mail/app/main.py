@@ -4,8 +4,11 @@ June Mail entry point.
     cd ~/projects/JUNE/june-mail
     python -m app.main
 
-Runs the v0.2 deterministic pipeline: fetch, clean, group by thread,
+Runs the deterministic pipeline: fetch, clean, group by thread,
 extract metadata, and write JSON output to data/.
+
+With --incremental, only messages newer than the last recorded sync
+timestamp are processed. State lives in data/state.json (git-ignored).
 
 Terminal output is intentionally concise. Email bodies are written to the
 JSON file under data/ (git-ignored) and are not dumped to the console.
@@ -15,6 +18,7 @@ import argparse
 import sys
 
 from . import pipeline
+from . import state as state_module
 
 
 def build_parser():
@@ -55,6 +59,24 @@ def build_parser():
         help="Run the pipeline but do not write the JSON file.",
     )
 
+    parser.add_argument(
+        "--incremental",
+        action="store_true",
+        help="Only process messages newer than the last recorded sync.",
+    )
+
+    parser.add_argument(
+        "--state",
+        default=state_module.DEFAULT_STATE_PATH,
+        help=f"Path to incremental sync state (default: {state_module.DEFAULT_STATE_PATH}).",
+    )
+
+    parser.add_argument(
+        "--reset-state",
+        action="store_true",
+        help="Discard existing sync state before running (forces a full re-fetch).",
+    )
+
     return parser
 
 
@@ -63,16 +85,28 @@ def main(argv=None):
 
     labels = tuple(args.labels) if args.labels else ("INBOX",)
 
-    print("June Mail v0.2 pipeline")
+    print("June Mail pipeline")
+
+    sync_state = None
+
+    if args.incremental:
+        if args.reset_state:
+            sync_state = state_module.SyncState()
+        else:
+            sync_state = state_module.load_state(args.state)
 
     try:
         threads, result = pipeline.run_pipeline(
             max_results=args.max_results,
             label_ids=labels,
+            sync_state=sync_state,
         )
     except Exception as exc:
         print(f"\nPipeline failed: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
+
+    if args.incremental and sync_state is not None:
+        state_module.save_state(sync_state, args.state)
 
     if args.no_write:
         result.output_path = "(not written)"
@@ -87,6 +121,9 @@ def main(argv=None):
 
     print()
     print("\n".join(pipeline.summarize(result)))
+
+    if args.incremental:
+        print(f"Sync state: {args.state}")
 
     if not args.quiet:
         pipeline.print_thread_overview(threads)

@@ -29,8 +29,8 @@ class FakeMessages:
         self._raw = {item["id"]: item for item in raw_messages}
         self.requested = []
 
-    def list(self, userId, labelIds, maxResults):
-        self.requested.append((list(labelIds), maxResults))
+    def list(self, userId, labelIds, maxResults, q=None, **kwargs):
+        self.requested.append((list(labelIds), maxResults, q))
 
         messages = list(self._raw)
 
