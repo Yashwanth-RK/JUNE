@@ -15,6 +15,7 @@ flags always override config file values.
 
 Profiling: --profile writes a .prof file for cProfile analysis.
 Benchmark: --benchmark N runs the pipeline N times and reports timing stats.
+API Server: --api starts a FastAPI server for programmatic access.
 
 Terminal output is intentionally concise. Email bodies are written to the
 JSON file under data/ (git-ignored) and are not dumped to the console.
@@ -26,6 +27,7 @@ import pstats
 import sys
 import time
 
+from . import api as api_module
 from . import config as config_module
 from . import dashboard as dashboard_module
 from . import enrich as enrich_module
@@ -192,6 +194,37 @@ def build_parser():
         "--index-stats",
         action="store_true",
         help="Print search index statistics and exit.",
+    )
+
+    parser.add_argument(
+        "--api",
+        action="store_true",
+        help="Start FastAPI web server for programmatic access.",
+    )
+
+    parser.add_argument(
+        "--api-host",
+        default="127.0.0.1",
+        help="API server host (default: 127.0.0.1).",
+    )
+
+    parser.add_argument(
+        "--api-port",
+        type=int,
+        default=8080,
+        help="API server port (default: 8080).",
+    )
+
+    parser.add_argument(
+        "--export-csv",
+        metavar="FILE",
+        help="Export threads to CSV file (requires --output or existing JSON).",
+    )
+
+    parser.add_argument(
+        "--export-markdown",
+        metavar="FILE",
+        help="Export threads to Markdown file (requires --output or existing JSON).",
     )
 
     return parser
@@ -416,6 +449,13 @@ def main(argv=None):
             return 1
         return 0
 
+    # Handle API server (exit early, runs indefinitely)
+    if args.api:
+        print(f"Starting June Mail API on {args.api_host}:{args.api_port}")
+        print("Press Ctrl+C to stop")
+        api_module.api.run(api_module.app, host=args.api_host, port=args.api_port)
+        return 0
+
     # Normal single run
     print("June Mail pipeline")
 
@@ -450,7 +490,102 @@ def main(argv=None):
         except Exception as exc:
             print(f"Index update failed: {exc}", file=sys.stderr)
 
+    # Export to CSV if requested
+    if args.export_csv and threads:
+        try:
+            _export_csv(threads, args.export_csv)
+            print(f"CSV export: {args.export_csv}")
+        except Exception as exc:
+            print(f"CSV export failed: {exc}", file=sys.stderr)
+
+    # Export to Markdown if requested
+    if args.export_markdown and threads:
+        try:
+            _export_markdown(threads, args.export_markdown, result.generated_at)
+            print(f"Markdown export: {args.export_markdown}")
+        except Exception as exc:
+            print(f"Markdown export failed: {exc}", file=sys.stderr)
+
     return 0
+
+
+def _export_csv(threads, output_path):
+    """Export threads to CSV file."""
+    import csv
+    import os
+
+    os.makedirs(os.path.dirname(output_path) or '.', exist_ok=True)
+
+    fieldnames = [
+        "thread_id", "subject", "category", "category_confidence",
+        "message_count", "reply_count", "attachment_count",
+        "latest_sender", "latest_date",
+        "has_deadline", "has_action", "has_link",
+        "link_count", "action_count", "deadline_count",
+        "body_preview",
+    ]
+
+    with open(output_path, 'w', newline='', encoding='utf-8') as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+
+        for t in threads:
+            features = t.features
+            writer.writerow({
+                "thread_id": t.thread_id,
+                "subject": t.subject,
+                "category": t.category,
+                "category_confidence": t.category_confidence,
+                "message_count": t.message_count,
+                "reply_count": t.reply_count,
+                "attachment_count": t.attachment_count,
+                "latest_sender": t.latest_sender,
+                "latest_date": t.latest_date,
+                "has_deadline": features.has_deadline,
+                "has_action": features.has_action,
+                "has_link": features.has_any_link,
+                "link_count": features.link_count,
+                "action_count": features.action_count,
+                "deadline_count": features.deadline_count,
+                "body_preview": (t.body[:200]).replace('\n', ' ') if t.body else '',
+            })
+
+
+def _export_markdown(threads, output_path, generated_at):
+    """Export threads to Markdown file."""
+    import os
+
+    os.makedirs(os.path.dirname(output_path) or '.', exist_ok=True)
+
+    with open(output_path, 'w', encoding='utf-8') as f:
+        f.write("# June Mail Export\n\n")
+        f.write(f"Generated: {generated_at}\n")
+        f.write(f"Total threads: {len(threads)}\n\n")
+
+        for t in threads:
+            features = t.features
+            f.write(f"## {t.subject or '(no subject)'}\n\n")
+            f.write(f"- **Thread ID:** {t.thread_id}\n")
+            f.write(f"- **Category:** {t.category} ({t.category_confidence:.0%})\n")
+            f.write(f"- **Messages:** {t.message_count}\n")
+            f.write(f"- **Senders:** {', '.join(t.senders)}\n")
+            f.write(f"- **Latest date:** {t.latest_date}\n")
+
+            if features.has_deadline:
+                f.write(f"- **Deadlines:** {features.deadline_count}\n")
+            if features.has_action:
+                f.write(f"- **Actions:** {features.action_count}\n")
+            if features.has_any_link:
+                f.write(f"- **Links:** {features.link_count}\n")
+            if t.attachment_count:
+                f.write(f"- **Attachments:** {t.attachment_count}\n")
+
+            if t.ai:
+                f.write(f"- **AI Sentiment:** {t.ai.sentiment}\n")
+                f.write(f"- **AI Urgency:** {t.ai.urgency}\n")
+                f.write(f"- **AI Summary:** {t.ai.summary}\n")
+
+            f.write("\n---\n\n")
 
 
 if __name__ == "__main__":

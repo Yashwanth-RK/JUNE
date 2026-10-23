@@ -10,23 +10,26 @@ result to JSON.
 
 Everything runs locally. No AI service, no cloud dependency, no paid API.
 
-## Current milestone: v0.5 (Phases 1-3)
+## Current milestone: v0.6
 
 The deterministic data pipeline with incremental sync, search/filtering,
 optional local AI enrichment, TOML configuration, profiling/benchmarking,
-a static HTML dashboard, and a SQLite FTS5 search index. Repeated runs
-with `--incremental` process only mail newer than the last recorded sync
-timestamp. Search and feature filters (`-s`, `-c`, `-d`, `-a`,
-`--has-attachment`, `--has-link`) narrow the output before JSON is
-written. `--ai` sends the filtered threads to a local Ollama model and
-stores the result in a separate `ai` field, never overwriting
-deterministic data. `config.toml` sets defaults for all flags; CLI flags
-override the file. `--profile` writes cProfile data; `--benchmark N`
-reports timing statistics over N runs. `--dashboard` generates a
-self-contained HTML file with search, filtering, and expandable thread
-details. `--index` updates a SQLite FTS5 index for fast search on large
-mailboxes; `--rebuild-index` recreates it from JSON; `--index-stats`
-shows index statistics.
+a static HTML dashboard, a SQLite FTS5 search index, CSV/Markdown export,
+and a FastAPI web API server. Repeated runs with `--incremental` process
+only mail newer than the last recorded sync timestamp. Search and feature
+filters (`-s`, `-c`, `-d`, `-a`, `--has-attachment`, `--has-link`)
+narrow the output before JSON is written. `--ai` sends the filtered
+threads to a local Ollama model and stores the result in a separate `ai`
+field, never overwriting deterministic data. `config.toml` sets defaults
+for all flags; CLI flags override the file. `--profile` writes cProfile
+data; `--benchmark N` reports timing statistics over N runs. `--dashboard`
+generates a self-contained HTML file with search, filtering, and
+expandable thread details. `--index` updates a SQLite FTS5 index for fast
+search on large mailboxes; `--rebuild-index` recreates it from JSON;
+`--index-stats` shows index statistics. `--api` starts a FastAPI server
+at `http://localhost:8080` with endpoints for pipeline, search, threads,
+index, dashboard, and exports. `--export-csv`/`--export-markdown`
+produce offline reports.
 
 ## Architecture
 
@@ -176,6 +179,9 @@ python -m app.main --dashboard out.html      # static HTML dashboard
 python -m app.main --index                   # update search index
 python -m app.main --rebuild-index           # rebuild index from JSON
 python -m app.main --index-stats             # show index statistics
+python -m app.main --api                     # start FastAPI web server
+python -m app.main --export-csv out.csv      # export threads to CSV
+python -m app.main --export-markdown out.md  # export threads to Markdown
 ```
 
 Configuration file `config.toml` (optional) sets defaults for all flags.
@@ -217,8 +223,8 @@ thread grouping, URL extraction and tracking cleanup, date and deadline
 detection, action detection, category detection, importance ranking,
 incremental sync state, search and filtering, optional AI enrichment,
 TOML config loading, profiling and benchmarking, static HTML dashboard,
-SQLite FTS5 search index, record serialization, and the `app.main`
-entrypoint.
+SQLite FTS5 search index, CSV/markdown export, FastAPI web server,
+record serialization, and the `app.main` entrypoint.
 
 ## Project structure
 
@@ -239,6 +245,7 @@ JUNE/
     │   ├── importance.py      deterministic importance ranking
     │   ├── state.py           incremental sync state (v0.4)
     │   ├── search.py          search and filtering (v0.4)
+│   ├── api.py             FastAPI web API server (v0.6)
 │   ├── config.py          TOML config file support (v0.4)
 │   ├── dashboard.py       static HTML dashboard (v0.5)
 │   ├── enrich.py          optional Ollama AI enrichment (v0.4)
@@ -287,14 +294,15 @@ JUNE/
 - Body cleaning strips quoted history by simple rules and can cut a
   message where those patterns appear legitimately.
 
-## Next milestone: v0.5 (Phases 1-3 complete) / v0.6 planning
+## Next milestone: v0.7 planning
 
-Phases 1-3 (profile/benchmark, static HTML dashboard, SQLite FTS5 index)
-are implemented. The v0.5 scope is complete.
+The v0.6 scope is complete. Future ideas:
 
-Future v0.6 ideas:
-
-- More enrichment: summarization, entity extraction.
-- Web API server (FastAPI) for programmatic access.
-- Email threading visualization in dashboard.
-- Export to other formats (CSV, markdown).
+- WebSocket support for real-time pipeline progress
+- Authentication/authorization for the API
+- Multiple Gmail account support
+- Scheduled/cron-like pipeline runs
+- Email threading visualization in dashboard (D3.js)
+- More enrichment: summarization, entity extraction, reply suggestions
+- Export to other formats (JSONL, Parquet)
+- Docker image for easy deployment
