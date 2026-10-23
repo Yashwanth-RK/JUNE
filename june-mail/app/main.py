@@ -29,6 +29,7 @@ import time
 from . import config as config_module
 from . import dashboard as dashboard_module
 from . import enrich as enrich_module
+from . import index as index_module
 from . import pipeline
 from . import search
 from . import state as state_module
@@ -167,6 +168,30 @@ def build_parser():
         metavar="FILE",
         default=dashboard_module.DEFAULT_DASHBOARD,
         help=f"Generate static HTML dashboard at FILE (default: {dashboard_module.DEFAULT_DASHBOARD}).",
+    )
+
+    parser.add_argument(
+        "--index",
+        action="store_true",
+        help="Update SQLite search index after processing (default: data/index.sqlite).",
+    )
+
+    parser.add_argument(
+        "--index-path",
+        default=index_module.DEFAULT_INDEX_PATH,
+        help=f"Path to SQLite index file (default: {index_module.DEFAULT_INDEX_PATH}).",
+    )
+
+    parser.add_argument(
+        "--rebuild-index",
+        action="store_true",
+        help="Rebuild the entire search index from the JSON output file.",
+    )
+
+    parser.add_argument(
+        "--index-stats",
+        action="store_true",
+        help="Print search index statistics and exit.",
     )
 
     return parser
@@ -364,6 +389,33 @@ def main(argv=None):
     if args.profile:
         return _run_profiled(args, labels, sync_state, args.profile)
 
+    # Handle index stats (exit early)
+    if args.index_stats:
+        try:
+            stats = index_module.get_stats(args.index_path)
+            print("Search Index Statistics:")
+            print(f"  Total threads: {stats['total_threads']}")
+            print(f"  By category: {stats['by_category']}")
+            print(f"  With deadline: {stats['with_deadline']}")
+            print(f"  With action: {stats['with_action']}")
+            print(f"  With attachment: {stats['with_attachment']}")
+            print(f"  With link: {stats['with_link']}")
+            print(f"  DB size: {stats['db_size_bytes']} bytes")
+        except Exception as exc:
+            print(f"Index stats failed: {exc}", file=sys.stderr)
+            return 1
+        return 0
+
+    # Handle index rebuild (exit early)
+    if args.rebuild_index:
+        try:
+            count = index_module.rebuild_from_json(args.output, args.index_path)
+            print(f"Rebuilt index: {count} threads indexed at {args.index_path}")
+        except Exception as exc:
+            print(f"Index rebuild failed: {exc}", file=sys.stderr)
+            return 1
+        return 0
+
     # Normal single run
     print("June Mail pipeline")
 
@@ -389,6 +441,14 @@ def main(argv=None):
             print(f"Dashboard: {args.dashboard}")
         except Exception as exc:
             print(f"Dashboard generation failed: {exc}", file=sys.stderr)
+
+    # Update search index if requested
+    if args.index and threads:
+        try:
+            count = index_module.upsert_threads(threads, args.index_path)
+            print(f"Index updated: {count} threads at {args.index_path}")
+        except Exception as exc:
+            print(f"Index update failed: {exc}", file=sys.stderr)
 
     return 0
 

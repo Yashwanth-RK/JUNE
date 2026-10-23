@@ -10,20 +10,23 @@ result to JSON.
 
 Everything runs locally. No AI service, no cloud dependency, no paid API.
 
-## Current milestone: v0.5 (Phases 1-2)
+## Current milestone: v0.5 (Phases 1-3)
 
 The deterministic data pipeline with incremental sync, search/filtering,
 optional local AI enrichment, TOML configuration, profiling/benchmarking,
-and a static HTML dashboard. Repeated runs with `--incremental` process
-only mail newer than the last recorded sync timestamp. Search and feature
-filters (`-s`, `-c`, `-d`, `-a`, `--has-attachment`, `--has-link`)
-narrow the output before JSON is written. `--ai` sends the filtered
-threads to a local Ollama model and stores the result in a separate `ai`
-field, never overwriting deterministic data. `config.toml` sets defaults
-for all flags; CLI flags override the file. `--profile` writes cProfile
-data; `--benchmark N` reports timing statistics over N runs. `--dashboard`
-generates a self-contained HTML file with search, filtering, and
-expandable thread details.
+a static HTML dashboard, and a SQLite FTS5 search index. Repeated runs
+with `--incremental` process only mail newer than the last recorded sync
+timestamp. Search and feature filters (`-s`, `-c`, `-d`, `-a`,
+`--has-attachment`, `--has-link`) narrow the output before JSON is
+written. `--ai` sends the filtered threads to a local Ollama model and
+stores the result in a separate `ai` field, never overwriting
+deterministic data. `config.toml` sets defaults for all flags; CLI flags
+override the file. `--profile` writes cProfile data; `--benchmark N`
+reports timing statistics over N runs. `--dashboard` generates a
+self-contained HTML file with search, filtering, and expandable thread
+details. `--index` updates a SQLite FTS5 index for fast search on large
+mailboxes; `--rebuild-index` recreates it from JSON; `--index-stats`
+shows index statistics.
 
 ## Architecture
 
@@ -170,6 +173,9 @@ python -m app.main --config /path/config.toml  # custom config
 python -m app.main --profile out.prof        # cProfile output
 python -m app.main --benchmark 10            # timing stats over 10 runs
 python -m app.main --dashboard out.html      # static HTML dashboard
+python -m app.main --index                   # update search index
+python -m app.main --rebuild-index           # rebuild index from JSON
+python -m app.main --index-stats             # show index statistics
 ```
 
 Configuration file `config.toml` (optional) sets defaults for all flags.
@@ -211,7 +217,8 @@ thread grouping, URL extraction and tracking cleanup, date and deadline
 detection, action detection, category detection, importance ranking,
 incremental sync state, search and filtering, optional AI enrichment,
 TOML config loading, profiling and benchmarking, static HTML dashboard,
-record serialization, and the `app.main` entrypoint.
+SQLite FTS5 search index, record serialization, and the `app.main`
+entrypoint.
 
 ## Project structure
 
@@ -232,11 +239,12 @@ JUNE/
     │   ├── importance.py      deterministic importance ranking
     │   ├── state.py           incremental sync state (v0.4)
     │   ├── search.py          search and filtering (v0.4)
-    │   ├── config.py          TOML config file support (v0.4)
-    │   ├── dashboard.py       static HTML dashboard (v0.5)
-    │   ├── enrich.py          optional Ollama AI enrichment (v0.4)
-    │   ├── pipeline.py        orchestration, summary, JSON output
-    │   └── main.py            entrypoint (python -m app.main)
+│   ├── config.py          TOML config file support (v0.4)
+│   ├── dashboard.py       static HTML dashboard (v0.5)
+│   ├── enrich.py          optional Ollama AI enrichment (v0.4)
+│   ├── index.py           SQLite FTS5 search index (v0.5)
+│   ├── pipeline.py        orchestration, summary, JSON output
+│   └── main.py            entrypoint (python -m app.main)
     ├── credentials/           OAuth files (git-ignored, never commit)
     ├── data/                  processed_emails.json + state.json (git-ignored)
     ├── logs/                  git-ignored
@@ -279,10 +287,14 @@ JUNE/
 - Body cleaning strips quoted history by simple rules and can cut a
   message where those patterns appear legitimately.
 
-## Next milestone: v0.5 (Phases 1-2 complete)
+## Next milestone: v0.5 (Phases 1-3 complete) / v0.6 planning
 
-Phases 1-2 (profile/benchmark, static HTML dashboard) are implemented.
-Remaining v0.5 phases:
+Phases 1-3 (profile/benchmark, static HTML dashboard, SQLite FTS5 index)
+are implemented. The v0.5 scope is complete.
 
-- SQLite index for faster search on large mailboxes.
+Future v0.6 ideas:
+
 - More enrichment: summarization, entity extraction.
+- Web API server (FastAPI) for programmatic access.
+- Email threading visualization in dashboard.
+- Export to other formats (CSV, markdown).
