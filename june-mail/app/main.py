@@ -13,12 +13,18 @@ timestamp are processed. State lives in data/state.json (git-ignored).
 Configuration can be set in config.toml (see config.toml.example). CLI
 flags always override config file values.
 
+Profiling: --profile writes a .prof file for cProfile analysis.
+Benchmark: --benchmark N runs the pipeline N times and reports timing stats.
+
 Terminal output is intentionally concise. Email bodies are written to the
 JSON file under data/ (git-ignored) and are not dumped to the console.
 """
 
 import argparse
+import cProfile
+import pstats
 import sys
+import time
 
 from . import config as config_module
 from . import enrich as enrich_module
@@ -142,6 +148,19 @@ def build_parser():
         help=f"Path to TOML config file (default: {config_module.CONFIG_PATH}).",
     )
 
+    parser.add_argument(
+        "--profile",
+        metavar="FILE",
+        help="Run under cProfile and write stats to FILE (e.g., profile.prof).",
+    )
+
+    parser.add_argument(
+        "--benchmark",
+        type=int,
+        metavar="N",
+        help="Run pipeline N times and print timing statistics (min/mean/max/stddev).",
+    )
+
     return parser
 
 
@@ -162,38 +181,19 @@ def _build_parser_with_config():
     return parser
 
 
-def main(argv=None):
-    parser = _build_parser_with_config()
-    args = parser.parse_args(argv)
-
-    labels = tuple(args.labels) if args.labels else ("INBOX",)
-
-    print("June Mail pipeline")
-
-    sync_state = None
-
-    if args.incremental:
-        if args.reset_state:
-            sync_state = state_module.SyncState()
-        else:
-            sync_state = state_module.load_state(args.state)
-
-    try:
-        threads, result = pipeline.run_pipeline(
-            max_results=args.max_results,
-            label_ids=labels,
-            sync_state=sync_state,
-        )
-    except Exception as exc:
-        print(f"\nPipeline failed: {type(exc).__name__}: {exc}", file=sys.stderr)
-        return 1
+def _run_pipeline_once(args, labels, sync_state):
+    """Run the full pipeline once (fetch + enrich + filter + write). Returns (threads, result)."""
+    threads, result = pipeline.run_pipeline(
+        max_results=args.max_results,
+        label_ids=labels,
+        sync_state=sync_state,
+    )
 
     if args.incremental and sync_state is not None:
         state_module.save_state(sync_state, args.state)
 
-    # Apply search/filter before writing so the JSON only holds matches.
+    # Apply search/filter
     total_before = len(threads)
-
     threads = search.filter_threads(
         threads,
         query=args.query,
@@ -203,17 +203,15 @@ def main(argv=None):
         has_attachment=True if args.has_attachment else None,
         has_link=True if args.has_link else None,
     )
-
     filtered_out = total_before - len(threads)
 
+    # AI enrichment
     ai_enriched = 0
-
     if args.ai and threads:
         enricher = enrich_module.OllamaEnricher(
             host=args.ollama_host,
             model=args.ollama_model,
         )
-
         try:
             ai_enriched = enricher.enrich_threads(threads)
         except Exception as exc:
@@ -222,9 +220,8 @@ def main(argv=None):
                 file=sys.stderr,
             )
 
-    if args.no_write:
-        result.output_path = "(not written)"
-    else:
+    # Write output
+    if not args.no_write:
         pipeline.write_output(
             threads,
             output_path=args.output,
@@ -232,7 +229,14 @@ def main(argv=None):
             max_results=args.max_results,
         )
         result.output_path = args.output
+    else:
+        result.output_path = "(not written)"
 
+    return threads, result, filtered_out, ai_enriched
+
+
+def _print_summary(result, filtered_out, ai_enriched, args, threads):
+    """Print the standard pipeline summary."""
     print()
     print("\n".join(pipeline.summarize(result)))
 
@@ -249,6 +253,108 @@ def main(argv=None):
         pipeline.print_thread_overview(threads)
 
     print(f"\nJSON output: {result.output_path}")
+
+
+def _run_benchmark(args, labels, sync_state):
+    """Run pipeline multiple times and print timing statistics."""
+    times = []
+
+    print(f"June Mail benchmark ({args.benchmark} runs)")
+
+    for i in range(args.benchmark):
+        # Reset state for each run if not incremental (to avoid cached effects)
+        run_state = None
+        if args.incremental and i == 0:
+            run_state = sync_state
+        elif args.incremental:
+            run_state = state_module.SyncState()  # fresh state per run
+
+        start = time.perf_counter()
+        threads, result, filtered_out, ai_enriched = _run_pipeline_once(
+            args, labels, run_state
+        )
+        elapsed = time.perf_counter() - start
+
+        times.append(elapsed)
+
+        if i == 0:
+            # Print full summary only on first run
+            _print_summary(result, filtered_out, ai_enriched, args, threads)
+        else:
+            print(f"  Run {i+1}/{args.benchmark}: {elapsed*1000:.1f} ms")
+
+    if len(times) > 1:
+        mean = sum(times) / len(times)
+        variance = sum((t - mean) ** 2 for t in times) / len(times)
+        stddev = variance ** 0.5
+        print()
+        print("Timing statistics:")
+        print(f"  min:   {min(times)*1000:.1f} ms")
+        print(f"  mean:  {mean*1000:.1f} ms")
+        print(f"  max:   {max(times)*1000:.1f} ms")
+        print(f"  stddev: {stddev*1000:.1f} ms")
+
+    return 0
+
+
+def _run_profiled(args, labels, sync_state, profile_path):
+    """Run pipeline under cProfile and write .prof file."""
+    print(f"June Mail profiling (output: {profile_path})")
+
+    profiler = cProfile.Profile()
+    profiler.enable()
+
+    threads, result, filtered_out, ai_enriched = _run_pipeline_once(
+        args, labels, sync_state
+    )
+
+    profiler.disable()
+    profiler.dump_stats(profile_path)
+
+    _print_summary(result, filtered_out, ai_enriched, args, threads)
+
+    # Print top 20 functions by cumulative time
+    stats = pstats.Stats(profile_path)
+    stats.sort_stats("cumulative")
+    print("\nTop 20 functions by cumulative time:")
+    stats.print_stats(20)
+
+    return 0
+
+
+def main(argv=None):
+    parser = _build_parser_with_config()
+    args = parser.parse_args(argv)
+
+    labels = tuple(args.labels) if args.labels else ("INBOX",)
+
+    sync_state = None
+    if args.incremental:
+        if args.reset_state:
+            sync_state = state_module.SyncState()
+        else:
+            sync_state = state_module.load_state(args.state)
+
+    # Handle benchmark mode
+    if args.benchmark and args.benchmark > 0:
+        return _run_benchmark(args, labels, sync_state)
+
+    # Handle profile mode
+    if args.profile:
+        return _run_profiled(args, labels, sync_state, args.profile)
+
+    # Normal single run
+    print("June Mail pipeline")
+
+    try:
+        threads, result, filtered_out, ai_enriched = _run_pipeline_once(
+            args, labels, sync_state
+        )
+    except Exception as exc:
+        print(f"\nPipeline failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
+
+    _print_summary(result, filtered_out, ai_enriched, args, threads)
 
     return 0
 

@@ -10,17 +10,18 @@ result to JSON.
 
 Everything runs locally. No AI service, no cloud dependency, no paid API.
 
-## Current milestone: v0.4 (Phases 1-4)
+## Current milestone: v0.5 (Phase 1)
 
 The deterministic data pipeline with incremental sync, search/filtering,
-optional local AI enrichment, and TOML configuration. Repeated runs with
-`--incremental` process only mail newer than the last recorded sync
-timestamp. Search and feature filters (`-s`, `-c`, `-d`, `-a`,
+optional local AI enrichment, TOML configuration, and profiling/benchmarking.
+Repeated runs with `--incremental` process only mail newer than the last
+recorded sync timestamp. Search and feature filters (`-s`, `-c`, `-d`, `-a`,
 `--has-attachment`, `--has-link`) narrow the output before JSON is
 written. `--ai` sends the filtered threads to a local Ollama model and
 stores the result in a separate `ai` field, never overwriting
 deterministic data. `config.toml` sets defaults for all flags; CLI flags
-override the file.
+override the file. `--profile` writes cProfile data; `--benchmark N`
+reports timing statistics over N runs.
 
 ## Architecture
 
@@ -164,6 +165,8 @@ python -m app.main --has-link      # only threads with useful links
 python -m app.main --ai            # enrich with local Ollama (optional)
 python -m app.main --ai --ollama-model mistral  # choose model
 python -m app.main --config /path/config.toml  # custom config
+python -m app.main --profile out.prof        # cProfile output
+python -m app.main --benchmark 10            # timing stats over 10 runs
 ```
 
 Configuration file `config.toml` (optional) sets defaults for all flags.
@@ -204,7 +207,8 @@ Coverage: header parsing, body and HTML extraction, quoted-reply removal,
 thread grouping, URL extraction and tracking cleanup, date and deadline
 detection, action detection, category detection, importance ranking,
 incremental sync state, search and filtering, optional AI enrichment,
-TOML config loading, record serialization, and the `app.main` entrypoint.
+TOML config loading, profiling and benchmarking, record serialization,
+and the `app.main` entrypoint.
 
 ## Project structure
 
@@ -271,14 +275,10 @@ JUNE/
 - Body cleaning strips quoted history by simple rules and can cut a
   message where those patterns appear legitimately.
 
-## Next milestone: v0.4 (complete) / v0.5 planning
+## Next milestone: v0.5 (in progress)
 
-Phases 1-4 (incremental sync, search/filtering, Ollama AI enrichment,
-TOML config) are implemented. The v0.4 scope is complete.
+Phase 1 (profile/benchmark) is implemented. Remaining v0.5 phases:
 
-Future v0.5 ideas:
-
-- Profile/benchmark modes (`--profile`).
 - Web dashboard (static HTML view of processed emails).
 - SQLite index for faster search on large mailboxes.
 - More enrichment: summarization, entity extraction.
