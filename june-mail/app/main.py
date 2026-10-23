@@ -17,6 +17,7 @@ JSON file under data/ (git-ignored) and are not dumped to the console.
 import argparse
 import sys
 
+from . import enrich as enrich_module
 from . import pipeline
 from . import search
 from . import state as state_module
@@ -113,6 +114,24 @@ def build_parser():
         help="Only keep threads with at least one useful link.",
     )
 
+    parser.add_argument(
+        "--ai",
+        action="store_true",
+        help="Enrich threads with a local Ollama model (optional, offline).",
+    )
+
+    parser.add_argument(
+        "--ollama-model",
+        default=enrich_module.DEFAULT_MODEL,
+        help=f"Ollama model name for --ai (default: {enrich_module.DEFAULT_MODEL}).",
+    )
+
+    parser.add_argument(
+        "--ollama-host",
+        default=enrich_module.DEFAULT_HOST,
+        help=f"Ollama server URL (default: {enrich_module.DEFAULT_HOST}).",
+    )
+
     return parser
 
 
@@ -159,6 +178,22 @@ def main(argv=None):
 
     filtered_out = total_before - len(threads)
 
+    ai_enriched = 0
+
+    if args.ai and threads:
+        enricher = enrich_module.OllamaEnricher(
+            host=args.ollama_host,
+            model=args.ollama_model,
+        )
+
+        try:
+            ai_enriched = enricher.enrich_threads(threads)
+        except Exception as exc:
+            print(
+                f"AI enrichment skipped: {type(exc).__name__}: {exc}",
+                file=sys.stderr,
+            )
+
     if args.no_write:
         result.output_path = "(not written)"
     else:
@@ -175,6 +210,9 @@ def main(argv=None):
 
     if filtered_out:
         print(f"Filtered out {filtered_out} thread(s); {len(threads)} match.")
+
+    if args.ai:
+        print(f"AI enriched {ai_enriched}/{len(threads)} thread(s) with {args.ollama_model}.")
 
     if args.incremental:
         print(f"Sync state: {args.state}")

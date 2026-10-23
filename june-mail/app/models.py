@@ -97,6 +97,28 @@ class ImportanceFeatures:
         return asdict(self)
 
 
+@dataclass
+class AIFeatures:
+    """
+    Optional signals produced by a local LLM (Ollama).
+
+    Kept strictly separate from ImportanceFeatures so deterministic
+    fields are never overwritten by model output. When the enricher is
+    disabled or unavailable, this stays None.
+    """
+
+    sentiment: str = "unknown"        # positive | neutral | negative | unknown
+    urgency: str = "unknown"          # high | medium | low | unknown
+    summary: str = ""
+    topics: list[str] = field(default_factory=list)
+    action_required: bool | None = None
+    model: str = ""
+    enriched_at: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
 # Records -------------------------------------------------------------
 
 
@@ -152,6 +174,7 @@ class ThreadRecord:
     dates_found: list[DateSignal] = field(default_factory=list)
     features: ImportanceFeatures = field(default_factory=ImportanceFeatures)
     messages: list[MessageRecord] = field(default_factory=list)
+    ai: AIFeatures | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-ready dict. Nested dataclasses are flattened to dicts."""
@@ -177,4 +200,5 @@ class ThreadRecord:
             "dates_found": [date.to_dict() for date in self.dates_found],
             "features": self.features.to_dict(),
             "messages": [message.to_dict() for message in self.messages],
+            "ai": self.ai.to_dict() if self.ai else None,
         }
