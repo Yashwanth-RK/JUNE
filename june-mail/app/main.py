@@ -453,7 +453,8 @@ def main(argv=None):
     if args.api:
         print(f"Starting June Mail API on {args.api_host}:{args.api_port}")
         print("Press Ctrl+C to stop")
-        api_module.api.run(api_module.app, host=args.api_host, port=args.api_port)
+        import uvicorn
+        uvicorn.run(api_module.app, host=args.api_host, port=args.api_port)
         return 0
 
     # Normal single run

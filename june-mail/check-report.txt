@@ -1,0 +1,288 @@
+=== JUNE MAIL CHECK ===
+Thu Oct 22 18:55:24 UTC 2026
+
+=== GIT STATUS ===
+?? app/importance.py
+?? check-report.txt
+?? check.sh
+?? tests/test_importance.py
+
+=== DIFF SUMMARY ===
+
+=== SCORING FILES ===
+PRESENT: app/importance.py
+PRESENT: tests/test_importance.py
+
+=== FULL OFFLINE TEST SUITE ===
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.prefix, expected /home/yashwanth_r_k/projects/JUNE/.venv, got /home/yashwanth_r_k/projects/JUNE/june-mail/../.venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/yashwanth_r_k/projects/JUNE/.venv, got /home/yashwanth_r_k/projects/JUNE/june-mail/../.venv
+........................................................................ [ 33%]
+........................................................................ [ 66%]
+........................................................................ [ 99%]
+..                                                                       [100%]
+==================================== PASSES ====================================
+____________________ TestMain.test_returns_zero_on_success _____________________
+----------------------------- Captured stdout call -----------------------------
+June Mail v0.2 pipeline
+
+Processed 3 messages
+Grouped into 2 threads
+Extracted 2 structured records
+Deadlines found: 1
+Actions found: 7
+Links found: 2
+Categories: event=1, hackathon=1
+
+JSON output: (not written)
+______________________ TestMain.test_no_write_skips_file _______________________
+----------------------------- Captured stdout call -----------------------------
+June Mail v0.2 pipeline
+
+Processed 3 messages
+Grouped into 2 threads
+Extracted 2 structured records
+Deadlines found: 1
+Actions found: 7
+Links found: 2
+Categories: event=1, hackathon=1
+
+JSON output: (not written)
+_______________________ TestMain.test_writes_output_file _______________________
+----------------------------- Captured stdout call -----------------------------
+June Mail v0.2 pipeline
+
+Processed 3 messages
+Grouped into 2 threads
+Extracted 2 structured records
+Deadlines found: 1
+Actions found: 7
+Links found: 2
+Categories: event=1, hackathon=1
+
+JSON output: /tmp/pytest-of-yashwanth_r_k/pytest-5/test_writes_output_file0/written.json
+_________________ TestMain.test_failure_writes_no_output_file __________________
+----------------------------- Captured stdout call -----------------------------
+June Mail v0.2 pipeline
+----------------------------- Captured stderr call -----------------------------
+
+Pipeline failed: RuntimeError: synthetic failure
+=========================== short test summary info ============================
+PASSED tests/test_actions.py::TestExtractActions::test_finds_register
+PASSED tests/test_actions.py::TestExtractActions::test_finds_multiple_verbs
+PASSED tests/test_actions.py::TestExtractActions::test_finds_submit
+PASSED tests/test_actions.py::TestExtractActions::test_finds_join
+PASSED tests/test_actions.py::TestExtractActions::test_finds_fill_the_form
+PASSED tests/test_actions.py::TestExtractActions::test_records_matched_phrase
+PASSED tests/test_actions.py::TestExtractActions::test_records_context
+PASSED tests/test_actions.py::TestExtractActions::test_no_actions_in_neutral_text
+PASSED tests/test_actions.py::TestExtractActions::test_empty_text
+PASSED tests/test_actions.py::TestExtractActions::test_word_boundary_avoids_substring_false_positives
+PASSED tests/test_actions.py::TestExtractActions::test_case_insensitive
+PASSED tests/test_actions.py::TestExtractActions::test_results_are_deterministic
+PASSED tests/test_actions.py::TestExtractActions::test_duplicate_verb_not_repeated_within_window
+PASSED tests/test_actions.py::TestActionVerbs::test_returns_sorted_distinct_verbs
+PASSED tests/test_actions.py::TestActionVerbs::test_empty_text_returns_empty_list
+PASSED tests/test_body_extraction.py::TestGetHeader::test_returns_matching_header
+PASSED tests/test_body_extraction.py::TestGetHeader::test_header_lookup_is_case_insensitive
+PASSED tests/test_body_extraction.py::TestGetHeader::test_missing_header_returns_empty_string
+PASSED tests/test_body_extraction.py::TestGetHeader::test_empty_header_list
+PASSED tests/test_body_extraction.py::TestDecodeBody::test_round_trips_base64
+PASSED tests/test_body_extraction.py::TestDecodeBody::test_handles_unicode
+PASSED tests/test_body_extraction.py::TestCleanHtml::test_removes_script_and_style_content
+PASSED tests/test_body_extraction.py::TestCleanHtml::test_strips_tags_but_keeps_text
+PASSED tests/test_body_extraction.py::TestCleanHtml::test_empty_html
+PASSED tests/test_body_extraction.py::TestRemoveQuotedHistory::test_removes_gmail_quote_marker
+PASSED tests/test_body_extraction.py::TestRemoveQuotedHistory::test_removes_quoted_lines
+PASSED tests/test_body_extraction.py::TestRemoveQuotedHistory::test_keeps_body_without_quotes
+PASSED tests/test_body_extraction.py::TestExtractText::test_reads_plain_text_payload
+PASSED tests/test_body_extraction.py::TestExtractText::test_reads_html_payload_as_text
+PASSED tests/test_body_extraction.py::TestExtractText::test_prefers_plain_text_in_multipart
+PASSED tests/test_body_extraction.py::TestExtractText::test_reads_nested_multipart
+PASSED tests/test_body_extraction.py::TestExtractText::test_empty_payload_returns_empty_string
+PASSED tests/test_body_extraction.py::TestExtractText::test_prefers_longest_candidate_for_forwarded_mail
+PASSED tests/test_body_extraction.py::TestCollectRawHtml::test_collects_html_part
+PASSED tests/test_body_extraction.py::TestCollectRawHtml::test_returns_empty_for_plain_payload
+PASSED tests/test_body_extraction.py::TestCollectRawHtml::test_empty_payload
+PASSED tests/test_body_extraction.py::TestHasAttachment::test_detects_attachment
+PASSED tests/test_body_extraction.py::TestHasAttachment::test_no_attachment
+PASSED tests/test_body_extraction.py::TestHasAttachment::test_empty_payload
+PASSED tests/test_body_extraction.py::TestSplitAddresses::test_splits_multiple_recipients
+PASSED tests/test_body_extraction.py::TestSplitAddresses::test_empty_header
+PASSED tests/test_body_extraction.py::TestSplitAddresses::test_strips_quotes_and_brackets
+PASSED tests/test_body_extraction.py::TestSplitAddresses::test_plain_address_without_display_name
+PASSED tests/test_body_extraction.py::TestSplitAddresses::test_display_name_containing_a_comma
+PASSED tests/test_body_extraction.py::TestSplitAddresses::test_mixed_display_names_and_bare_addresses
+PASSED tests/test_body_extraction.py::TestSplitAddresses::test_ignores_empty_segments
+PASSED tests/test_category.py::TestClassify::test_hackathon
+PASSED tests/test_category.py::TestClassify::test_internship
+PASSED tests/test_category.py::TestClassify::test_career
+PASSED tests/test_category.py::TestClassify::test_academic
+PASSED tests/test_category.py::TestClassify::test_attendance
+PASSED tests/test_category.py::TestClassify::test_club
+PASSED tests/test_category.py::TestClassify::test_administrative
+PASSED tests/test_category.py::TestClassify::test_event
+PASSED tests/test_category.py::TestClassify::test_announcement
+PASSED tests/test_category.py::TestClassify::test_neutral_body_falls_back_to_general
+PASSED tests/test_category.py::TestClassify::test_empty_input_is_general
+PASSED tests/test_category.py::TestClassify::test_confidence_is_zero_for_general
+PASSED tests/test_category.py::TestClassify::test_confidence_is_bounded
+PASSED tests/test_category.py::TestClassify::test_is_deterministic
+PASSED tests/test_category.py::TestClassify::test_subject_has_more_weight_than_body
+PASSED tests/test_category.py::TestClassify::test_sender_contributes_to_classification
+PASSED tests/test_category.py::TestCategoryOptions::test_includes_general
+PASSED tests/test_category.py::TestCategoryOptions::test_includes_expected_categories
+PASSED tests/test_dates.py::TestParseExplicitDate::test_day_month_year
+PASSED tests/test_dates.py::TestParseExplicitDate::test_day_month_year_with_ordinal_suffix
+PASSED tests/test_dates.py::TestParseExplicitDate::test_month_name_day_year
+PASSED tests/test_dates.py::TestParseExplicitDate::test_iso_date
+PASSED tests/test_dates.py::TestParseExplicitDate::test_abbreviated_month
+PASSED tests/test_dates.py::TestParseExplicitDate::test_returns_none_without_year
+PASSED tests/test_dates.py::TestParseExplicitDate::test_returns_none_for_no_date
+PASSED tests/test_dates.py::TestParseExplicitDate::test_invalid_date_is_none
+PASSED tests/test_dates.py::TestParseExplicitDate::test_ambiguous_numeric_is_not_normalized
+PASSED tests/test_dates.py::TestParseEmailDate::test_parses_rfc2822
+PASSED tests/test_dates.py::TestParseEmailDate::test_naive_date_gets_utc
+PASSED tests/test_dates.py::TestParseEmailDate::test_empty_returns_none
+PASSED tests/test_dates.py::TestParseEmailDate::test_garbage_returns_none
+PASSED tests/test_dates.py::TestResolveRelativePhrase::test_tomorrow
+PASSED tests/test_dates.py::TestResolveRelativePhrase::test_today
+PASSED tests/test_dates.py::TestResolveRelativePhrase::test_yesterday
+PASSED tests/test_dates.py::TestResolveRelativePhrase::test_this_friday
+PASSED tests/test_dates.py::TestResolveRelativePhrase::test_next_friday_moves_a_week
+PASSED tests/test_dates.py::TestResolveRelativePhrase::test_next_monday_when_reference_is_monday
+PASSED tests/test_dates.py::TestResolveRelativePhrase::test_in_three_days
+PASSED tests/test_dates.py::TestResolveRelativePhrase::test_in_two_weeks
+PASSED tests/test_dates.py::TestResolveRelativePhrase::test_vague_week_returns_none
+PASSED tests/test_dates.py::TestResolveRelativePhrase::test_bare_weekday_is_not_resolved
+PASSED tests/test_dates.py::TestResolveRelativePhrase::test_no_reference_returns_none
+PASSED tests/test_dates.py::TestExtractDateSignals::test_finds_deadline_phrase
+PASSED tests/test_dates.py::TestExtractDateSignals::test_deadline_binds_nearby_explicit_date
+PASSED tests/test_dates.py::TestExtractDateSignals::test_deadline_with_relative_date_stays_relative
+PASSED tests/test_dates.py::TestExtractDateSignals::test_deadline_without_any_date_has_no_normalized_value
+PASSED tests/test_dates.py::TestExtractDateSignals::test_submit_by_phrase_is_a_deadline
+PASSED tests/test_dates.py::TestExtractDateSignals::test_applications_close_phrase
+PASSED tests/test_dates.py::TestExtractDateSignals::test_ambiguous_numeric_date_kept_raw
+PASSED tests/test_dates.py::TestExtractDateSignals::test_exact_date_recorded_with_normalized_value
+PASSED tests/test_dates.py::TestExtractDateSignals::test_tomorrow_recorded_as_relative_date
+PASSED tests/test_dates.py::TestExtractDateSignals::test_duplicate_phrases_deduplicated
+PASSED tests/test_dates.py::TestExtractDateSignals::test_empty_text
+PASSED tests/test_dates.py::TestExtractDateSignals::test_no_reference_leaves_relative_unresolved
+PASSED tests/test_dates.py::TestExtractDateSignals::test_context_is_recorded
+PASSED tests/test_dates.py::TestHasEventSignal::test_detects_event_word
+PASSED tests/test_dates.py::TestHasEventSignal::test_no_event_word
+PASSED tests/test_dates.py::TestHasEventSignal::test_empty_text
+PASSED tests/test_dates.py::TestDeadlineSignals::test_filters_to_deadlines_only
+PASSED tests/test_importance.py::test_empty_features_have_low_score
+PASSED tests/test_importance.py::test_action_and_recent_message_are_scored
+PASSED tests/test_importance.py::test_registration_event_and_relevant_category_raise_score
+PASSED tests/test_importance.py::test_missing_recency_is_neutral
+PASSED tests/test_importance.py::test_past_deadline_does_not_get_upcoming_bonus
+PASSED tests/test_importance.py::test_score_is_deterministic_and_bounded
+PASSED tests/test_importance.py::test_past_deadline_test_does_not_claim_date_awareness
+PASSED tests/test_links.py::TestCleanUrl::test_strips_utm_parameters
+PASSED tests/test_links.py::TestCleanUrl::test_keeps_meaningful_parameters
+PASSED tests/test_links.py::TestCleanUrl::test_no_query_is_unchanged
+PASSED tests/test_links.py::TestCleanUrl::test_no_tracking_parameters_is_unchanged
+PASSED tests/test_links.py::TestCleanUrl::test_preserves_path
+PASSED tests/test_links.py::TestUnwrapClickTracking::test_unwraps_google_redirect
+PASSED tests/test_links.py::TestUnwrapClickTracking::test_unwraps_linkedin_redirect
+PASSED tests/test_links.py::TestUnwrapClickTracking::test_non_wrapper_unchanged
+PASSED tests/test_links.py::TestUnwrapClickTracking::test_wrapper_without_target_unchanged
+PASSED tests/test_links.py::TestClassifyLink::test_registration
+PASSED tests/test_links.py::TestClassifyLink::test_application
+PASSED tests/test_links.py::TestClassifyLink::test_event
+PASSED tests/test_links.py::TestClassifyLink::test_document
+PASSED tests/test_links.py::TestClassifyLink::test_unsubscribe
+PASSED tests/test_links.py::TestClassifyLink::test_anchor_text_influences_classification
+PASSED tests/test_links.py::TestClassifyLink::test_unknown_is_other
+PASSED tests/test_links.py::TestIsNoiseLink::test_unsubscribe_is_noise
+PASSED tests/test_links.py::TestIsNoiseLink::test_manage_preferences_is_noise
+PASSED tests/test_links.py::TestIsNoiseLink::test_registration_is_not_noise
+PASSED tests/test_links.py::TestIsUsefulLink::test_registration_is_useful
+PASSED tests/test_links.py::TestIsUsefulLink::test_unsubscribe_is_not_useful
+PASSED tests/test_links.py::TestIsUsefulLink::test_bare_unknown_url_is_not_useful
+PASSED tests/test_links.py::TestExtractLinksFromText::test_extracts_full_url
+PASSED tests/test_links.py::TestExtractLinksFromText::test_strips_trailing_punctuation
+PASSED tests/test_links.py::TestExtractLinksFromText::test_extracts_bare_domain
+PASSED tests/test_links.py::TestExtractLinksFromText::test_ignores_email_addresses
+PASSED tests/test_links.py::TestExtractLinksFromText::test_empty_text
+PASSED tests/test_links.py::TestExtractLinksFromText::test_removes_tracking_from_extracted_url
+PASSED tests/test_links.py::TestExtractLinksFromText::test_unwraps_tracking_wrapper
+PASSED tests/test_links.py::TestExtractLinksFromHtml::test_extracts_anchor_href_and_text
+PASSED tests/test_links.py::TestExtractLinksFromHtml::test_classification_uses_anchor_text
+PASSED tests/test_links.py::TestExtractLinksFromHtml::test_skips_mailto
+PASSED tests/test_links.py::TestExtractLinksFromHtml::test_skips_anchor_without_href
+PASSED tests/test_links.py::TestExtractLinksFromHtml::test_empty_html
+PASSED tests/test_links.py::TestExtractLinks::test_deduplicates_html_and_text
+PASSED tests/test_links.py::TestExtractLinks::test_preserves_first_appearance_order
+PASSED tests/test_links.py::TestExtractLinks::test_registration_link_found_in_event_body
+PASSED tests/test_links.py::TestExtractLinks::test_filter_useful_links_keeps_registration_only
+PASSED tests/test_main.py::TestMain::test_returns_zero_on_success
+PASSED tests/test_main.py::TestMain::test_no_write_skips_file
+PASSED tests/test_main.py::TestMain::test_writes_output_file
+PASSED tests/test_main.py::TestMain::test_prints_summary
+PASSED tests/test_main.py::TestMain::test_does_not_print_bodies
+PASSED tests/test_main.py::TestMain::test_never_prints_credentials
+PASSED tests/test_main.py::TestMain::test_quiet_suppresses_overview
+PASSED tests/test_main.py::TestMain::test_returns_one_on_failure
+PASSED tests/test_main.py::TestMain::test_failure_writes_no_output_file
+PASSED tests/test_main.py::TestArgumentParser::test_default_max_results
+PASSED tests/test_main.py::TestArgumentParser::test_max_results_flag
+PASSED tests/test_main.py::TestArgumentParser::test_label_flag_is_repeatable
+PASSED tests/test_main.py::TestArgumentParser::test_default_output_path_is_under_data
+PASSED tests/test_main.py::TestArgumentParser::test_no_write_flag
+PASSED tests/test_pipeline.py::TestThreadRecordSerialization::test_to_dict_is_json_serializable
+PASSED tests/test_pipeline.py::TestThreadRecordSerialization::test_to_dict_has_required_keys
+PASSED tests/test_pipeline.py::TestThreadRecordSerialization::test_nested_signals_are_dicts
+PASSED tests/test_pipeline.py::TestThreadRecordSerialization::test_features_are_present_and_factual
+PASSED tests/test_pipeline.py::TestThreadRecordSerialization::test_round_trips_through_json
+PASSED tests/test_pipeline.py::TestRunPipeline::test_groups_two_messages_into_one_thread
+PASSED tests/test_pipeline.py::TestRunPipeline::test_result_counts
+PASSED tests/test_pipeline.py::TestRunPipeline::test_category_histogram_populated
+PASSED tests/test_pipeline.py::TestRunPipeline::test_threads_carry_records
+PASSED tests/test_pipeline.py::TestRunPipeline::test_empty_service_yields_nothing
+PASSED tests/test_pipeline.py::TestRunPipeline::test_is_deterministic
+PASSED tests/test_pipeline.py::TestRunPipeline::test_max_results_is_passed_through
+PASSED tests/test_pipeline.py::TestBuildDocument::test_document_shape
+PASSED tests/test_pipeline.py::TestBuildDocument::test_document_is_json_serializable
+PASSED tests/test_pipeline.py::TestWriteOutput::test_writes_file
+PASSED tests/test_pipeline.py::TestWriteOutput::test_written_json_parses
+PASSED tests/test_pipeline.py::TestWriteOutput::test_written_file_contains_thread_bodies
+PASSED tests/test_pipeline.py::TestSummarize::test_summary_has_expected_lines
+PASSED tests/test_pipeline.py::TestSummarize::test_summary_does_not_dump_bodies
+PASSED tests/test_pipeline.py::TestSummarize::test_empty_summary
+PASSED tests/test_pipeline.py::TestPrintThreadOverview::test_overview_excludes_bodies
+PASSED tests/test_pipeline.py::TestPrintThreadOverview::test_overview_handles_empty
+PASSED tests/test_threading.py::TestSortKey::test_uses_internal_date_when_present
+PASSED tests/test_threading.py::TestSortKey::test_falls_back_to_date_header
+PASSED tests/test_threading.py::TestSortKey::test_missing_dates_sort_first
+PASSED tests/test_threading.py::TestGroupByThread::test_groups_by_thread_id
+PASSED tests/test_threading.py::TestGroupByThread::test_messages_are_ordered_oldest_first
+PASSED tests/test_threading.py::TestGroupByThread::test_empty_input
+PASSED tests/test_threading.py::TestGroupByThread::test_missing_thread_id_falls_back_to_message_id
+PASSED tests/test_threading.py::TestBuildThreadRecord::test_single_message_thread
+PASSED tests/test_threading.py::TestBuildThreadRecord::test_thread_of_three_messages
+PASSED tests/test_threading.py::TestBuildThreadRecord::test_original_and_latest_sender
+PASSED tests/test_threading.py::TestBuildThreadRecord::test_senders_are_deduplicated_in_order
+PASSED tests/test_threading.py::TestBuildThreadRecord::test_latest_body_is_primary
+PASSED tests/test_threading.py::TestBuildThreadRecord::test_earlier_messages_are_retained_as_context
+PASSED tests/test_threading.py::TestBuildThreadRecord::test_latest_date_is_from_last_message
+PASSED tests/test_threading.py::TestBuildThreadRecord::test_reply_prefix_stripped_from_subject
+PASSED tests/test_threading.py::TestBuildThreadRecord::test_attachment_flag
+PASSED tests/test_threading.py::TestBuildThreadRecord::test_no_attachments_by_default
+PASSED tests/test_threading.py::TestBuildThreadRecord::test_features_record_deadline_and_action
+PASSED tests/test_threading.py::TestBuildThreadRecord::test_features_for_plain_message
+PASSED tests/test_threading.py::TestBuildThreadRecord::test_recency_hours_recorded
+PASSED tests/test_threading.py::TestBuildThreadRecord::test_sender_domain_extracted
+PASSED tests/test_threading.py::TestBuildThreadRecord::test_messages_are_retained
+PASSED tests/test_threading.py::TestBuildThreadRecord::test_html_anchors_are_extracted
+PASSED tests/test_threading.py::TestBuildThreadRecord::test_html_anchor_kind_uses_anchor_text
+PASSED tests/test_threading.py::TestBuildThreadRecord::test_no_importance_conclusion_is_stored
+PASSED tests/test_threading.py::TestBuildThreads::test_builds_one_record_per_thread
+PASSED tests/test_threading.py::TestBuildThreads::test_empty_input_yields_no_threads
+PASSED tests/test_threading.py::TestSenderDomain::test_extracts_domain
+PASSED tests/test_threading.py::TestSenderDomain::test_no_address
+PASSED tests/test_threading.py::TestSenderDomain::test_empty
+PASSED tests/test_threading.py::TestMessagesFromRaw::test_converts_raw_gmail_dicts
+PASSED tests/test_threading.py::TestMessagesFromRaw::test_converts_quoted_body
+PYTEST_EXIT_CODE=0
